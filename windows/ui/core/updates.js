@@ -8,7 +8,7 @@ export function newer(a, b) {
   return false;
 }
 
-const RELEASES = 'https://api.github.com/repos/amnotpopichu/kopi/releases?per_page=100';
+const RELEASES = 'https://api.github.com/repos/jeremy341/kopi/releases?per_page=100';
 /** GitHub's largest page. A full page means there may be more releases, so the next page is read too. */
 const PAGE = 100;
 const MOST_PAGES = 10;

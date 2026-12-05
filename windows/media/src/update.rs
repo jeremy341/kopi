@@ -8,8 +8,8 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-const RELEASE: &str = "https://api.github.com/repos/amnotpopichu/kopi/releases/tags/windows-v";
-const DOWNLOAD: &str = "https://github.com/amnotpopichu/kopi/releases/download/windows-v";
+const RELEASE: &str = "https://api.github.com/repos/jeremy341/kopi/releases/tags/windows-v";
+const DOWNLOAD: &str = "https://github.com/jeremy341/kopi/releases/download/windows-v";
 /// Many times the installer's size. More than this is not kopi.
 const LARGEST: u64 = 100 * 1024 * 1024;
 /// A signature is 64 bytes. Anything much longer is not one.

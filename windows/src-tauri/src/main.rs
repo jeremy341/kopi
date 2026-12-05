@@ -390,7 +390,7 @@ fn step_aside(app: AppHandle) {
 #[tauri::command]
 fn open_downloads(app: AppHandle) -> Result<(), String> {
     app.opener()
-        .open_url("https://github.com/amnotpopichu/kopi/releases", None::<&str>)
+        .open_url("https://github.com/jeremy341/kopi/releases", None::<&str>)
         .map_err(|error| error.to_string())
 }
 

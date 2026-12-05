@@ -1,3 +1,7 @@
+# Kopi Hideout review build
+
+This fork branch combines the fixes proposed in [#4](https://github.com/amnotpopichu/kopi/pull/4), [#5](https://github.com/amnotpopichu/kopi/pull/5), and [#6](https://github.com/amnotpopichu/kopi/pull/6). The review package is for Windows x64, with a separate app identity and fork-only updates. No macOS build is represented as verified. The instructions below describe the original project, not the Hideout test installer.
+
 # kopi
 
 hiya this is kopi, a free open source lyrics display inspired by [verci](https://www.verci.xyz). yes this is built with ai, but hopefully it isnt low quality slop, and is rather a usable high quality app. if ur interested in technical or more details, find it at [kopi-lyrics.vercel.app](https://kopi-lyrics.vercel.app).
