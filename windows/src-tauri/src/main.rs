@@ -129,7 +129,8 @@ fn install_update(app: AppHandle, version: String, quietly: bool) -> Result<(), 
     }
     let folder = app.path().app_cache_dir().map_err(|error| error.to_string())?.join("update");
     let installer = kopi_media::update::fetch(&version, &folder)?;
-    let mut run = std::process::Command::new(installer);
+    installer.check()?;
+    let mut run = std::process::Command::new(installer.path());
     // A progress bar and no questions, then kopi starts again.
     run.args(["/P", "/R", "/UPDATE"]);
     if quietly {

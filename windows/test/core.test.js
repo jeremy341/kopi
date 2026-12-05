@@ -8,7 +8,7 @@ import { player } from '../ui/core/player.js';
 import { accentHue } from '../ui/core/palette.js';
 import { effectFor, automaticStyle, intensity } from '../ui/core/effects.js';
 import { read, write, offsetFor, setOffset } from '../ui/core/settings.js';
-import { newestAfter } from '../ui/core/updates.js';
+import { newestAfter, findUpdate } from '../ui/core/updates.js';
 import { keysOf, fromEvent, assign, describe } from '../ui/core/keys.js';
 import { STYLES } from '../ui/styles/index.js';
 import { readFileSync } from 'node:fs';
@@ -509,4 +509,24 @@ test('the tray shows the song and ticks what is on', async () => {
   assert.equal(await playerPicture(new ArrayBuffer(0)), null);
   // A picture whose size does not match its pixels is not drawn.
   assert.equal(await playerPicture(new Uint8Array([82, 71, 66, 65, 9, 0, 0, 0, 9, 0, 0, 0, 1]).buffer), null);
+});
+
+test('prereleases are never offered as updates', () => {
+  assert.equal(newestAfter('1.0.3', [{ tag_name: 'windows-v1.1.0', draft: false, prerelease: true }]), null);
+});
+
+test('every page of recent releases is read, so an update is not missed', async () => {
+  const release = n => ({ tag_name: `windows-v0.${n}.0`, draft: false, prerelease: false });
+  const firstPage = Array.from({ length: 100 }, (_, i) => release(i + 1));
+  const asked = [];
+  const request = async url => {
+    asked.push(url);
+    const page = new URL(url).searchParams.get('page');
+    const body = page === '1' ? firstPage
+      : page === '2' ? [{ tag_name: 'windows-v9.0.0', draft: false, prerelease: false }]
+      : [];
+    return { ok: true, status: 200, json: async () => body };
+  };
+  assert.equal(await findUpdate('0.1.0', request), '9.0.0');
+  assert.equal(asked.length, 2);
 });

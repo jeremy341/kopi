@@ -2,6 +2,9 @@ build/
 .DS_Store
 design/kopi-icons.html
 dist/
+# Private signing keys never belong in the repository.
+*.pem
+update-signing-key.pem
 # Working notes stay on this Mac.
 *.md
 .claude/

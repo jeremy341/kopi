@@ -1,13 +1,13 @@
 name: Release
 
-# Push a tag such as v1.2.0 to build that version's DMG and attach it to a GitHub release.
-# "Run workflow" in the Actions tab builds a DMG without releasing it.
+# Push a tag such as v1.2.0 to build that version's DMG, sign it and attach it to a GitHub release.
+# "Run workflow" in the Actions tab builds and signs a DMG without releasing it.
 on:
   push:
     tags: ["v*.*.*"]
   workflow_dispatch:
 
-# Read-only by default. Only the publish job, which runs no repository code, can write to the repo.
+# Read-only by default. Only the publish job, which runs no repository code, can write to the repository.
 permissions:
   contents: read
 
@@ -39,8 +39,42 @@ jobs:
           path: dist/*.dmg
           if-no-files-found: error
 
-  publish:
+  # Signs the disk image the build produced. This job holds the signing key, so it runs no build code.
+  sign:
     needs: dmg
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Choose the version
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          else
+            echo "VERSION=$(cat VERSION)" >> "$GITHUB_ENV"
+          fi
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: Kopi-${{ env.VERSION }}
+          path: dist
+
+      - name: Sign the disk image
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: node scripts/sign-update.mjs dist/*.dmg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kopi-signed-${{ env.VERSION }}
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    needs: sign
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -52,7 +86,7 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: Kopi-${{ env.VERSION }}
+          name: Kopi-signed-${{ env.VERSION }}
           path: dist
 
       - name: Publish the release
@@ -60,6 +94,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/*.dmg --title "kopi $VERSION" --generate-notes --notes \
+          gh release create "$GITHUB_REF_NAME" dist/* --title "kopi $VERSION" --generate-notes --notes \
           "Drag kopi onto Applications. This build is not notarized by Apple: the first time, open it, then
           allow it under System Settings > Privacy & Security > Open Anyway."

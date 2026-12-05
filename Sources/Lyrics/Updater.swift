@@ -119,9 +119,16 @@ final class Updater: ObservableObject {
                 state = .available(release.version)
                 return
             }
+#if KOPI_UNVERIFIED_MAC_FIXES
+            let signature = try await signatureData(for: release)
+            try await Task.detached(priority: .utility) {
+                try Self.replace(app, from: download, release: release, signature: signature)
+            }.value
+#else
             try await Task.detached(priority: .utility) {
                 try Self.replace(app, from: download, release: release)
             }.value
+#endif
             SyncLog.write("update: installed \(release.version), restarting")
             // Opens the new copy once this one has gone.
             let relaunch = Process()
@@ -143,7 +150,18 @@ final class Updater: ObservableObject {
         init(_ message: String) { self.message = message }
     }
 
+#if KOPI_UNVERIFIED_MAC_FIXES
+    /// The release's signature, fetched only when the app has a key to check it against.
+    private func signatureData(for release: Release) async throws -> Data? {
+        guard !Release.publicKeyHex.isEmpty, let url = release.signature else { return nil }
+        return try await URLSession.shared.data(from: url).0
+    }
+
+    private nonisolated static func replace(_ app: URL, from download: URL, release: Release,
+                                            signature: Data?) throws {
+#else
     private nonisolated static func replace(_ app: URL, from download: URL, release: Release) throws {
+#endif
         let files = FileManager.default
         let work = files.temporaryDirectory.appendingPathComponent("kopi-update-\(UUID().uuidString)")
         let volume = work.appendingPathComponent("volume")
@@ -155,8 +173,19 @@ final class Updater: ObservableObject {
             try? files.removeItem(at: work)
         }
 
+#if KOPI_UNVERIFIED_MAC_FIXES
+        let bytes = try Data(contentsOf: image)
+        let digest = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+        guard digest == release.checksum else { throw Problem("The download does not match its checksum.") }
+        do {
+            try Release.verify(bytes, signature: signature)
+        } catch let refused as Release.SignatureProblem {
+            throw Problem(refused.message)
+        }
+#else
         let digest = SHA256.hash(data: try Data(contentsOf: image)).map { String(format: "%02x", $0) }.joined()
         guard digest == release.checksum else { throw Problem("The download does not match its checksum.") }
+#endif
         try run("/usr/bin/hdiutil", "attach", "-quiet", "-nobrowse", "-readonly", "-mountpoint", volume.path,
                 image.path)
         let fresh = volume.appendingPathComponent("Kopi.app")
