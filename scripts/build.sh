@@ -40,7 +40,7 @@ if [[ -d Sources/Lyrics ]] && ls Sources/Lyrics/*.swift >/dev/null 2>&1; then
     codesign --force --sign "Lyrics Dev" $app
   else
     codesign --force --sign - $app
-    print "note: ad-hoc signed; macOS will ask for permissions again (docs/RESEARCH.md)"
+    print "note: ad-hoc signed; macOS will ask for permissions again"
   fi
   echo "built $app"
 fi

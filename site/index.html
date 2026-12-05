@@ -70,9 +70,10 @@
     <p class="small">Windows 10 or 11: an early test version.</p>
     <p class="or" id="cli-label">Or install from Terminal</p>
     <div class="command">
-      <code id="command">curl -fsSL https://raw.githubusercontent.com/amnotpopichu/kopi/main/site/install.sh | zsh</code>
+      <code id="command">curl -fsSLo install.sh https://raw.githubusercontent.com/amnotpopichu/kopi/6d142d9a88112dc3f46a53450205a40e932dbb74/site/install.sh && [ "$(shasum -a 256 install.sh | cut -d' ' -f1)" = "4edbb6c96366994372d54c478461027cdd17f3e92ededcaa6a8f461911e1eaf9" ] && zsh install.sh</code>
       <button type="button" id="copy" aria-describedby="cli-label">Copy</button>
     </div>
+    <p class="small">Pinned to commit 6d142d9. The script runs only if its SHA-256 is <code>4edbb6c96366994372d54c478461027cdd17f3e92ededcaa6a8f461911e1eaf9</code>.</p>
   </section>
 
   <section class="plain" aria-labelledby="before">
