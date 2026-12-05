@@ -41,6 +41,8 @@ function seconds(tag) {
 }
 
 export function parse(lrc, trackDuration) {
+  // An unknown length must not leave NaN times; the last line then simply ends after its own length.
+  const length = Number.isFinite(trackDuration) ? trackDuration : 0;
   let offset = 0;
   const entries = [];
   for (const raw of lrc.split(/\r?\n/)) {
@@ -62,7 +64,7 @@ export function parse(lrc, trackDuration) {
   const sorted = entries.map(e => ({ time: Math.max(0, e.time - offset), text: e.text }))
     .sort((a, b) => a.time - b.time);
   return sorted.map((entry, i) => {
-    const next = i + 1 < sorted.length ? sorted[i + 1].time : Math.max(trackDuration, entry.time + 4);
+    const next = i + 1 < sorted.length ? sorted[i + 1].time : Math.max(length, entry.time + 4);
     return { start: entry.time, text: entry.text, words: words(entry.text, entry.time, next) };
   });
 }

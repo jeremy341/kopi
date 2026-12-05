@@ -140,6 +140,9 @@ public final class TTMLParser: NSObject, XMLParserDelegate {
             guard let value = Double(part), value.isFinite else { return nil }
             total = total * 60 + value
         }
+#if KOPI_UNVERIFIED_MAC_FIXES
+        guard total.isFinite else { return nil }
+#endif
         return total
     }
 }

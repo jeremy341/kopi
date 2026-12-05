@@ -3,6 +3,7 @@
 import { lyricsFor } from './lyrics.js';
 import { parse } from './lrc.js';
 import { parseTTML, parseYRC, matches, withoutCredits } from './words.js';
+import { NATIVE_PATIENCE, within } from './patience.js';
 
 const DATABASE = 'https://raw.githubusercontent.com/amll-dev/amll-ttml-db/refs/heads/main/ncm-lyrics/';
 const PATIENCE = 6_000;
@@ -24,9 +25,12 @@ async function database(id, request) {
 }
 
 /** { lines } timed by word, or { lineText } with NetEase's line timing. Every failure means "not here". */
-export async function wordTimed(track, { invoke, request = fetch }) {
+export async function wordTimed(track, { invoke, request = fetch, patience = NATIVE_PATIENCE }) {
   const ask = async (name, args) => {
-    try { return JSON.parse(await invoke(name, args)); } catch { return null; }
+    try {
+      const reply = await within(invoke(name, args), patience);
+      return reply === null ? null : JSON.parse(reply);
+    } catch { return null; }
   };
   const found = await ask('netease_search', { query: `${track.title} ${track.artist}` });
   const songs = (found?.result?.songs ?? []).filter(song => Number.isSafeInteger(song.id) && matches(song, track))
@@ -52,13 +56,13 @@ export async function wordTimed(track, { invoke, request = fetch }) {
  * sources are still being asked, so there is something to show. Throws only when no word source has
  * the song and LRCLIB could not be reached.
  */
-export async function bestLyrics(track, { invoke, early = () => {}, request = fetch }) {
+export async function bestLyrics(track, { invoke, early = () => {}, request = fetch, patience = NATIVE_PATIENCE }) {
   let settled = false;
   const fallback = lyricsFor(track, request).then(answer => {
     if (!settled && answer.lines) early({ ...answer, source: 'LRCLIB' });
     return { answer };
   }, error => ({ error }));
-  const words = await wordTimed(track, { invoke, request }).catch(() => ({}));
+  const words = await wordTimed(track, { invoke, request, patience }).catch(() => ({}));
   settled = true;
   if (words.lines) return { lines: words.lines, source: words.source };
   const { answer, error } = await fallback;

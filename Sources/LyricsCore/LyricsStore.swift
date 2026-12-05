@@ -101,7 +101,12 @@ public struct LyricsStore: Sendable {
         if let exact, exact.syncedLyrics != nil { return exact }
 
         // Fall back to search, accepting only versions of about the same length.
+#if KOPI_UNVERIFIED_MAC_FIXES
+        // A failed search keeps the exact match that already arrived.
+        let found: [Record] = (try? await HTTP.get("https://lrclib.net/api/search", names)) ?? []
+#else
         let found: [Record] = try await HTTP.get("https://lrclib.net/api/search", names) ?? []
+#endif
         let distance = { (record: Record) in abs((record.duration ?? 0) - track.duration) }
         let close = found
             .filter { $0.syncedLyrics != nil && distance($0) <= 3 }

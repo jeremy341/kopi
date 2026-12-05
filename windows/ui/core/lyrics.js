@@ -18,7 +18,9 @@ async function ask(path, query, request) {
 /** { lines } when synced lyrics exist, otherwise { message } saying what there is. */
 export async function lyricsFor(track, request = fetch) {
   const names = { track_name: track.title, artist_name: track.artist };
-  const exact = await ask('get', { ...names, album_name: track.album, duration: Math.round(track.duration) }, request);
+  // A missing album is left out, rather than sent as the text "undefined".
+  const album = track.album == null ? {} : { album_name: track.album };
+  const exact = await ask('get', { ...names, ...album, duration: Math.round(track.duration) }, request);
   let record = exact;
   if (!exact?.syncedLyrics) {
     // Search, accepting only versions of about the same length.

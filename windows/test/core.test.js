@@ -18,7 +18,7 @@ import { ready } from '../ui/core/maps.js';
 import { MAP_FILES } from '../ui/core/place-list.js';
 import { STEPS, playerLine } from '../ui/core/tour.js';
 import { stateOf, advice, report } from '../ui/core/players.js';
-import { parseYRC, parseTTML, matches, withoutCredits } from '../ui/core/words.js';
+import { parseYRC, parseTTML, matches, withoutCredits, clockSeconds } from '../ui/core/words.js';
 import { bestLyrics } from '../ui/core/sources.js';
 import { tapSession } from '../ui/core/tap.js';
 import { tempoOf, pulse as tempoPulse } from '../ui/core/features.js';
@@ -529,4 +529,55 @@ test('every page of recent releases is read, so an update is not missed', async 
   };
   assert.equal(await findUpdate('0.1.0', request), '9.0.0');
   assert.equal(asked.length, 2);
+});
+
+/** Fails the test instead of hanging it when the promise never settles. */
+const within1s = (promise) => Promise.race([
+  promise,
+  new Promise((_, reject) => setTimeout(() => reject(new Error('still waiting after 1 s')), 1000)),
+]);
+
+test('a native lookup that never answers is given up on, and lyrics still come', async () => {
+  const track = { title: 'a', artist: 'b', album: '', duration: 10 };
+  const stuck = () => new Promise(() => {});
+  const request = async () => ({ ok: true, status: 200, json: async () => ({ syncedLyrics: '[00:01.00]line here', duration: 10 }) });
+  const answer = await within1s(bestLyrics(track, { invoke: stuck, request, patience: 20 }));
+  assert.equal(answer.lines[0].text, 'line here');
+});
+
+test('a native tempo lookup that never answers is given up on', async () => {
+  const stuck = () => new Promise(() => {});
+  const tempo = await within1s(tempoOf({ title: 'a', artist: 'b', duration: 10 }, stuck, 20));
+  assert.equal(tempo, null);
+});
+
+test('an unknown entity name is kept as written, even an inherited object name', () => {
+  const [line] = parseTTML('<p begin="0" end="2"><span begin="0" end="1">&constructor;</span></p>');
+  assert.equal(line.words[0].text, '&constructor;');
+});
+
+test('many unclosed comments in remote TTML are read in linear time', () => {
+  const ttml = '<p begin="0" end="1"><span begin="0" end="1">a</span></p>' + '<!--'.repeat(8_000);
+  const started = performance.now();
+  const lines = parseTTML(ttml);
+  const took = performance.now() - started;
+  assert.equal(lines[0].words[0].text, 'a');
+  assert.ok(took < 300, `took ${Math.round(took)} ms`);
+});
+
+test('a missing track length does not leave a word without an end time', () => {
+  const [line] = parse('[00:01.00]hello there', Number.NaN);
+  for (const word of line.words) assert.ok(Number.isFinite(word.end), `end ${word.end}`);
+});
+
+test('a missing album is left out of the LRCLIB request', async () => {
+  const asked = [];
+  const request = async url => { asked.push(url); return { status: 404 }; };
+  await lyricsFor({ title: 'a', artist: 'b', duration: 10 }, request);
+  assert.ok(asked.length > 0 && asked.every(url => !url.includes('undefined')), asked.join('\n'));
+});
+
+test('an overflowing clock time is refused rather than read as infinity', () => {
+  assert.equal(clockSeconds('1e308:1e308'), null);
+  assert.equal(clockSeconds('01:12.500'), 72.5);
 });

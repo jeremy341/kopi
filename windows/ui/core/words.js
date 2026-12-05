@@ -58,7 +58,7 @@ export function parseYRC(yrc) {
 
 const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 const plain = text => text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, name) => {
-  if (name[0] !== '#') return NAMED[name] ?? whole;
+  if (name[0] !== '#') return Object.hasOwn(NAMED, name) ? NAMED[name] : whole;
   const code = name[1] === 'x' || name[1] === 'X' ? parseInt(name.slice(2), 16) : Number(name.slice(1));
   return code <= 0x10ffff ? String.fromCodePoint(code) : whole;
 });
@@ -72,10 +72,12 @@ export function clockSeconds(text) {
     if (!Number.isFinite(value)) return null;
     total = total * 60 + value;
   }
-  return total;
+  // Each part can be finite while the running total overflows to infinity.
+  return Number.isFinite(total) ? total : null;
 }
 
-const TOKEN = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!\[CDATA\[([\s\S]*?)\]\]>|<(\/?)([^\s/>]+)((?:\s+[^\s=/>]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|([^<]+)/g;
+// An unclosed comment runs to the end of the text, as XML would have it, and is read in one pass.
+const TOKEN = /<!--[\s\S]*?(?:-->|$)|<\?[\s\S]*?\?>|<!\[CDATA\[([\s\S]*?)\]\]>|<(\/?)([^\s/>]+)((?:\s+[^\s=/>]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|([^<]+)/g;
 
 /** Word-timed TTML. Translations, romanizations and backing vocals are left out. */
 export function parseTTML(ttml) {
